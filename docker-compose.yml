@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: briefkit-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: briefkit
+      POSTGRES_PASSWORD: briefkit
+      POSTGRES_DB: briefkit
+    ports:
+      # Host 5433 → container 5432, to avoid clashing with a local PostgreSQL on 5432.
+      # Bind to localhost only — never expose the database to the network.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - briefkit-db-data:/var/lib/postgresql/data
+      # Schema is applied automatically on first boot (empty data dir only).
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U briefkit -d briefkit"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  briefkit-db-data:
