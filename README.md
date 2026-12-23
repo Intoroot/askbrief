@@ -19,8 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Intoroot/askbrief/raw/main/demo/askbrief-demo.mp4">
-    <strong>Watch the demo video (30s)</strong>
+  <a href="https://youtu.be/uwKIRbz_FiM">
+    <img src="https://img.youtube.com/vi/uwKIRbz_FiM/maxresdefault.jpg" alt="Askbrief Demo Video" width="800" />
   </a>
 </p>
 
