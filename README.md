@@ -19,6 +19,12 @@
 </p>
 
 <p align="center">
+  <video src="https://github.com/Intoroot/askbrief/raw/main/demo/askbrief-demo.mp4" width="800" autoplay loop muted playsinline>
+    <a href="https://github.com/Intoroot/askbrief/raw/main/demo/askbrief-demo.mp4">Watch the demo video</a>
+  </video>
+</p>
+
+<p align="center">
   <a href="#quick-start">Quick Start</a> ·
   <a href="#features">Features</a> ·
   <a href="#templates">Templates</a> ·
