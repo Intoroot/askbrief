@@ -1,117 +1,152 @@
-<h1 align="center">askbrief</h1>
+<p align="center">
+  <img src="https://avatars.githubusercontent.com/u/230575795" width="80" height="80" alt="Intoroot" />
+</p>
+
+<h1 align="center">Briefkit</h1>
 
 <p align="center">
-  Open-source client briefing tool for freelancers and agencies.
+  Open-source client briefing and project management tool for freelancers and agencies.
   <br />
-  Collect structured briefs, manage clients, track projects and tasks.
-  <br />
-  Self-hosted. No paywalls. No accounts for your clients.
+  Collect structured briefs, manage clients, track projects and tasks — self-hosted, no paywalls.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Intoroot/askbrief/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Intoroot/askbrief?color=blue" alt="License" /></a>
-  <a href="https://github.com/Intoroot/askbrief/stargazers"><img src="https://img.shields.io/github/stars/Intoroot/askbrief?style=social" alt="Stars" /></a>
-  <a href="https://github.com/Intoroot/askbrief/issues"><img src="https://img.shields.io/github/issues/Intoroot/askbrief" alt="Issues" /></a>
+  <a href="https://github.com/Intoroot/briefkit/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Intoroot/briefkit?color=blue" alt="License" /></a>
+  <a href="https://github.com/Intoroot/briefkit/stargazers"><img src="https://img.shields.io/github/stars/Intoroot/briefkit?style=social" alt="Stars" /></a>
+  <a href="https://github.com/Intoroot/briefkit/issues"><img src="https://img.shields.io/github/issues/Intoroot/briefkit" alt="Issues" /></a>
 </p>
 
 <p align="center">
-  <img src="screenshots/dashboard.png" alt="askbrief dashboard" width="800" />
-</p>
-
-<p align="center">
-  <a href="https://youtu.be/uwKIRbz_FiM">
-    <img src="https://img.youtube.com/vi/uwKIRbz_FiM/maxresdefault.jpg" alt="Askbrief Demo Video" width="800" />
-  </a>
-</p>
-
-<p align="center">
-  <a href="#quick-start">Quick Start</a> ·
   <a href="#features">Features</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#self-hosting">Self-Hosting</a> ·
   <a href="#templates">Templates</a> ·
-  <a href="#sharing-briefs-with-clients">Sharing Briefs</a> ·
+  <a href="#tech-stack">Tech Stack</a> ·
   <a href="#contributing">Contributing</a> ·
-  <a href="https://intoroot.com/products/askbrief">Website</a>
+  <a href="#license">License</a>
 </p>
 
 ---
 
-## Why askbrief?
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=uwKIRbz_FiM">
+    <img src="https://img.youtube.com/vi/uwKIRbz_FiM/maxresdefault.jpg" width="720" alt="Briefkit Demo Video" />
+  </a>
+  <br />
+  <sub>Watch the demo</sub>
+</p>
 
-If you do client work, you know the problem. You send an email asking for project details, get half the information you need, follow up three times, and start the project with gaps. Google Forms works but gives you a spreadsheet, not a workflow.
+---
 
-askbrief gives you a structured brief your client fills out, connected to a project you can track from intake to completion. Everything in one place, running on your own machine.
+## What is Briefkit?
+
+Briefkit replaces the spreadsheets, Google Forms, and scattered emails freelancers use to collect project requirements from clients. Build a brief from a template (or from scratch), share a public link, and get structured submissions you can turn into projects.
+
+It's built for people who do client work: designers, developers, video editors, copywriters, and agencies of any size.
+
+## Features
+
+**Briefs**
+- Create briefs from 15+ industry templates or build your own
+- 8 question types: short text, long text, email, phone, single choice, multiple choice, date, file upload
+- Publish briefs with a shareable public link
+- Set expiration dates on published briefs
+- Tag and organize briefs
+
+**Submissions**
+- Clients fill out briefs on a clean, public-facing form
+- Review submissions with status tracking (New → In Review → Accepted → Rejected)
+- Link submissions directly to projects
+
+**Client Management**
+- Client directory with contact details, company, and notes
+- Track gender, preferred contact method, and date of birth
+- Link clients to projects, briefs, and submissions
+
+**Projects**
+- Kanban-style project board (New → In Progress → On Hold → Completed)
+- Attach briefs, submissions, and clients to projects
+- Pin important projects, add cover images and tags
+- Project notes for internal documentation
+
+**Tasks**
+- Task board with status columns (To Do → In Progress → Review → Completed)
+- Assign tasks to team members
+- Set due dates, priorities, duration, and billable status
+- Link tasks to clients and projects
+
+**Client Reviews**
+- Send work for client approval via shareable review links
+- Clients can approve or request changes with written feedback
+- Version tracking — supersede old reviews with new versions
+- Revoke review access when needed
+
+**Team**
+- Invite team members and manage roles
+- Shared workspace across the team
+
+**More**
+- Profile editor with bio, photo, and social links
+- Tagging system for organizing everything
+- Activity feed and notifications
+- Onboarding flow for new users
+- Dark and light theme support
 
 ## Quick Start
 
 ```bash
-git clone https://github.com/Intoroot/askbrief.git
-cd askbrief
-docker compose up -d
-cp .env.example .env
+# Clone the repo
+git clone https://github.com/Intoroot/briefkit.git
+cd briefkit
+
+# Install dependencies
 npm install
+
+# Set up environment
+cp .env.example .env.local
+# Edit .env.local with your database URL and session secret
+
+# Run the dev server
 npm run dev
 ```
 
-Edit `.env` and set your `SESSION_SECRET`:
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-```env
-DATABASE_URL=postgres://briefkit:briefkit@localhost:5433/briefkit
-SESSION_SECRET=<run: openssl rand -hex 32>
+## Self-Hosting
+
+Briefkit needs two things: **Node.js 22+** and **PostgreSQL 15+**.
+
+### Environment Variables
+
+Copy `.env.example` to `.env.local` and configure:
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `SESSION_SECRET` | Yes | Random string for signing sessions (`openssl rand -hex 32`) |
+| `NEXT_PUBLIC_APP_URL` | No | App URL when behind a reverse proxy |
+| `NEXT_PUBLIC_SITE_URL` | No | Public site URL |
+| `NEXT_PUBLIC_COOKIE_DOMAIN` | No | Cookie domain for subdomains |
+| `SMTP_HOST` | No | SMTP server for password reset emails |
+| `SMTP_PORT` | No | SMTP port (usually 587) |
+| `SMTP_USER` | No | SMTP username |
+| `SMTP_PASS` | No | SMTP password |
+| `SMTP_FROM` | No | Sender address for emails |
+
+### Production Build
+
+```bash
+npm run build
+npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000), create an account, and start building briefs.
+### Docker (coming soon)
 
-> **Prerequisites:** Node.js 22+ and Docker (for PostgreSQL), or an existing PostgreSQL 15+ instance.
-
-## Features
-
-- **15+ brief templates** for logo, brand, website, video, photography, marketing, and more
-- **8 question types**: short text, long text, email, phone, single/multiple choice, date, file upload
-- **Shareable brief links** that clients fill out without needing an account
-- **Submission tracking** with status workflow (New, In Review, Accepted, Rejected)
-- **Project board** with Kanban view and status columns
-- **Task management** with assignments, priorities, and due dates
-- **Client directory** linked to projects, briefs, and submissions
-- **Client reviews** with approval/change-request flow via shareable links
-- **Notifications** and activity feed
-- **Dark theme**
-- **Self-hosted**: your data stays in your PostgreSQL database
-
-### Template library
-
-<p align="center">
-  <img src="screenshots/templates.png" alt="Brief templates" width="800" />
-</p>
-
-### My Briefs
-
-<p align="center">
-  <img src="screenshots/briefs.png" alt="Briefs list" width="800" />
-</p>
-
-### Public brief form (what your client sees)
-
-<p align="center">
-  <img src="screenshots/brief-form.png" alt="Public brief form" width="800" />
-</p>
-
-### Submissions
-
-<p align="center">
-  <img src="screenshots/submissions.png" alt="Submissions list" width="800" />
-</p>
-
-## How It Works
-
-1. **Create a brief** from a template or from scratch
-2. **Publish and share** the link with your client
-3. **Client fills it out** on a clean form, no account needed
-4. **Review the submission**, then turn it into a project with tasks
-5. **Send work for approval** via shareable review links
+A `docker-compose.yml` with PostgreSQL and Briefkit will be added in a future release.
 
 ## Templates
 
-askbrief ships with 15 ready-to-use brief templates:
+Briefkit ships with 15 ready-to-use brief templates:
 
 | Category | Templates |
 |----------|-----------|
@@ -122,72 +157,50 @@ askbrief ships with 15 ready-to-use brief templates:
 | Marketing | Social Media Design, SEO Audit, Email Campaign |
 | Content | Copywriting, Blog Content |
 
-Each template has pre-built questions tailored to the project type. You can also create custom briefs from scratch.
-
-## Sharing Briefs with Clients
-
-When you publish a brief, askbrief generates a shareable link like `/b/abc123`. Clients open the link, fill out the form, and submit. No account needed.
-
-**On localhost**, that link only works on your machine. To share it with actual clients:
-
-### Cloudflare Tunnel (free, quick setup)
-
-```bash
-# Install cloudflared (Debian/Ubuntu)
-curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
-sudo dpkg -i cloudflared.deb
-
-# macOS
-brew install cloudflare/cloudflare/cloudflared
-
-# Start a tunnel
-cloudflared tunnel --url http://localhost:3000
-```
-
-You'll get a public URL like `https://random-words.trycloudflare.com`.
-
-Add it to `.env` so brief links use it automatically:
-
-```env
-NEXT_PUBLIC_APP_URL=https://random-words.trycloudflare.com
-```
-
-Restart the app. All brief links will now use your public URL.
-
-> **Note:** The free quick tunnel gives a random URL that changes every time you restart `cloudflared`. Update `NEXT_PUBLIC_APP_URL` and restart the app when it changes. For a permanent URL, [create a named tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/) in your Cloudflare dashboard.
-
-### Deploy to a server
-
-Deploy askbrief to any VPS or cloud provider with Node.js and PostgreSQL. Set `NEXT_PUBLIC_APP_URL` to your domain.
-
-For production, build first:
-
-```bash
-npm run build
-npm start
-```
-
-## Environment Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `SESSION_SECRET` | Yes | Random string for signing sessions |
-| `NEXT_PUBLIC_APP_URL` | No | Public URL when behind a reverse proxy or tunnel |
-| `NEXT_PUBLIC_SITE_URL` | No | Public site URL |
-| `NEXT_PUBLIC_COOKIE_DOMAIN` | No | Cookie domain for subdomains |
+Each template comes with pre-built questions tailored to the project type. You can also create custom briefs with any combination of question types.
 
 ## Tech Stack
 
-- [Next.js](https://nextjs.org) 16 + TypeScript
-- [Tailwind CSS](https://tailwindcss.com) 4
-- PostgreSQL via [pg](https://node-postgres.com)
-- [jose](https://github.com/panva/jose) + [bcryptjs](https://github.com/dcodeIO/bcrypt.js) for auth
-- [Lucide](https://lucide.dev) icons
+- **Framework**: [Next.js](https://nextjs.org) 16
+- **Language**: TypeScript
+- **Styling**: [Tailwind CSS](https://tailwindcss.com) 4
+- **Database**: PostgreSQL (via [pg](https://node-postgres.com))
+- **Auth**: [jose](https://github.com/panva/jose) (JWT) + [bcryptjs](https://github.com/dcodeIO/bcrypt.js)
+- **Icons**: [Lucide](https://lucide.dev)
+- **QR Codes**: [qrcode](https://github.com/soldair/node-qrcode)
+
+## Project Structure
+
+```
+app/
+├── dashboard/          # Main app: briefs, projects, clients, tasks, etc.
+├── b/[token]/          # Public brief submission page
+├── r/[token]/          # Public client review page
+├── login/              # Authentication pages
+├── signup/
+├── onboarding/
+└── page.tsx            # Landing page
+
+components/
+├── app/                # Dashboard components (sidebar, topbar, settings)
+├── briefs/             # Brief builder, templates, public brief form
+├── clients/            # Client management
+├── projects/           # Project board and details
+├── tasks/              # Task board
+├── reviews/            # Client review system
+├── submissions/        # Submission viewer
+└── ui/                 # Shared UI components (modal, tabs, toast)
+
+lib/
+├── briefs/             # Brief types and template library
+├── store/              # Data layer
+├── plans.ts            # Plan definitions
+└── urls.ts             # URL helpers
+```
 
 ## Contributing
 
-Contributions are welcome.
+Contributions are welcome. Here's how to get started:
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/my-feature`)
