@@ -1,8 +1,4 @@
-<p align="center">
-  <img src="https://avatars.githubusercontent.com/u/230575795" width="80" height="80" alt="Intoroot" />
-</p>
-
-<h1 align="center">Briefkit</h1>
+<h1 align="center">Askbrief</h1>
 
 <p align="center">
   Open-source client briefing and project management tool for freelancers and agencies.
@@ -11,15 +7,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Intoroot/briefkit/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Intoroot/briefkit?color=blue" alt="License" /></a>
-  <a href="https://github.com/Intoroot/briefkit/stargazers"><img src="https://img.shields.io/github/stars/Intoroot/briefkit?style=social" alt="Stars" /></a>
-  <a href="https://github.com/Intoroot/briefkit/issues"><img src="https://img.shields.io/github/issues/Intoroot/briefkit" alt="Issues" /></a>
+  <a href="https://github.com/Intoroot/askbrief/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Intoroot/askbrief?color=blue" alt="License" /></a>
+  <a href="https://github.com/Intoroot/askbrief/stargazers"><img src="https://img.shields.io/github/stars/Intoroot/askbrief?style=social" alt="Stars" /></a>
+  <a href="https://github.com/Intoroot/askbrief/issues"><img src="https://img.shields.io/github/issues/Intoroot/askbrief" alt="Issues" /></a>
 </p>
 
 <p align="center">
   <a href="#features">Features</a> ·
   <a href="#quick-start">Quick Start</a> ·
   <a href="#self-hosting">Self-Hosting</a> ·
+  <a href="#cloudflare-tunnel">Cloudflare Tunnel</a> ·
   <a href="#templates">Templates</a> ·
   <a href="#tech-stack">Tech Stack</a> ·
   <a href="#contributing">Contributing</a> ·
@@ -30,7 +27,7 @@
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=uwKIRbz_FiM">
-    <img src="https://img.youtube.com/vi/uwKIRbz_FiM/maxresdefault.jpg" width="720" alt="Briefkit Demo Video" />
+    <img src="https://img.youtube.com/vi/uwKIRbz_FiM/maxresdefault.jpg" width="720" alt="Askbrief Demo Video" />
   </a>
   <br />
   <sub>Watch the demo</sub>
@@ -38,9 +35,9 @@
 
 ---
 
-## What is Briefkit?
+## What is Askbrief?
 
-Briefkit replaces the spreadsheets, Google Forms, and scattered emails freelancers use to collect project requirements from clients. Build a brief from a template (or from scratch), share a public link, and get structured submissions you can turn into projects.
+Askbrief replaces the spreadsheets, Google Forms, and scattered emails freelancers use to collect project requirements from clients. Build a brief from a template (or from scratch), share a public link, and get structured submissions you can turn into projects.
 
 It's built for people who do client work: designers, developers, video editors, copywriters, and agencies of any size.
 
@@ -96,8 +93,8 @@ It's built for people who do client work: designers, developers, video editors, 
 
 ```bash
 # Clone the repo
-git clone https://github.com/Intoroot/briefkit.git
-cd briefkit
+git clone https://github.com/Intoroot/askbrief.git
+cd askbrief
 
 # Install dependencies
 npm install
@@ -114,7 +111,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Self-Hosting
 
-Briefkit needs two things: **Node.js 22+** and **PostgreSQL 15+**.
+Askbrief needs two things: **Node.js 22+** and **PostgreSQL 15+**.
 
 ### Environment Variables
 
@@ -142,11 +139,80 @@ npm start
 
 ### Docker (coming soon)
 
-A `docker-compose.yml` with PostgreSQL and Briefkit will be added in a future release.
+A `docker-compose.yml` with PostgreSQL and Askbrief will be added in a future release.
+
+## Cloudflare Tunnel
+
+Expose your self-hosted Askbrief instance to the internet securely using [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) — no port forwarding or public IP needed.
+
+### Quick (temporary URL)
+
+```bash
+# Install cloudflared
+# Debian/Ubuntu:
+curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
+sudo dpkg -i cloudflared.deb
+
+# Start Askbrief
+npm run dev
+
+# In another terminal — get a temporary public URL
+cloudflared tunnel --url http://localhost:3000
+```
+
+You'll get a URL like `https://random-name.trycloudflare.com`. Share it with clients to submit briefs.
+
+> **Warning:** Do NOT set `NEXT_PUBLIC_COOKIE_DOMAIN` to a shared tunnel domain (`.trycloudflare.com`, `.ngrok.io`). Session cookies would leak to every other user on that domain.
+
+### Persistent (custom domain)
+
+```bash
+# Login to Cloudflare
+cloudflared tunnel login
+
+# Create a named tunnel
+cloudflared tunnel create askbrief
+
+# Configure the tunnel
+cat > ~/.cloudflared/config.yml << EOF
+tunnel: askbrief
+credentials-file: /home/$USER/.cloudflared/<TUNNEL_ID>.json
+
+ingress:
+  - hostname: briefs.yourdomain.com
+    service: http://localhost:3000
+  - service: http_status:404
+EOF
+
+# Add DNS record (run once)
+cloudflared tunnel route dns askbrief briefs.yourdomain.com
+
+# Start the tunnel
+cloudflared tunnel run askbrief
+```
+
+Then update your `.env.local`:
+
+```env
+NEXT_PUBLIC_APP_URL=https://briefs.yourdomain.com
+NEXT_PUBLIC_SITE_URL=https://briefs.yourdomain.com
+NEXT_PUBLIC_COOKIE_DOMAIN=briefs.yourdomain.com
+TRUST_PROXY=1
+```
+
+### Run as a service
+
+```bash
+sudo cloudflared service install
+sudo systemctl enable cloudflared
+sudo systemctl start cloudflared
+```
+
+The tunnel will start automatically on boot.
 
 ## Templates
 
-Briefkit ships with 15 ready-to-use brief templates:
+Askbrief ships with 15 ready-to-use brief templates:
 
 | Category | Templates |
 |----------|-----------|
