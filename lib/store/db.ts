@@ -29,7 +29,8 @@ export type Brief = {
 }
 
 export type SubmissionStatus = 'New' | 'In Review' | 'Accepted' | 'Rejected'
-export type StoredFile = { name: string; size: number }
+/** `id` is missing on sample data and on submissions made before files were stored. */
+export type StoredFile = { id?: string; name: string; size: number }
 export type AnswerValue = string | string[] | StoredFile[]
 export type Submission = {
   id: string

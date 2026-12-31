@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, Check, Copy, FolderOpen, FolderPlus, Paperclip } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Download, FolderOpen, FolderPlus, Paperclip } from 'lucide-react'
 import { markSubmissionRead, setSubmissionStatus, useDB, useHydrated, type AnswerValue, type StoredFile } from '@/lib/store/db'
 import type { Question } from '@/lib/briefs/types'
 import { Topbar } from '@/components/app/topbar'
@@ -114,12 +114,26 @@ export function SubmissionDetail() {
                   <dd className="mt-1 text-app-text">
                     {q.type === 'file' && Array.isArray(a) && a.length ? (
                       <span className="mt-1 flex flex-wrap gap-2">
-                        {(a as StoredFile[]).map((f) => (
-                          <span key={f.name} className="inline-flex items-center gap-2 rounded-lg border border-app-line px-3 py-2 text-sm">
-                            <Paperclip className="h-4 w-4 text-app-muted" aria-hidden /> {f.name}
-                            <span className="text-xs text-app-muted">{fmtSize(f.size)}</span>
-                          </span>
-                        ))}
+                        {(a as StoredFile[]).map((f, i) =>
+                          f.id ? (
+                            <a
+                              key={f.id}
+                              href={`/dashboard/submissions/${s.id}/files/${f.id}`}
+                              download
+                              className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-app-line px-3 py-2 text-sm transition hover:border-accent"
+                            >
+                              <Paperclip className="h-4 w-4 shrink-0 text-app-muted" aria-hidden />
+                              <span className="truncate">{f.name}</span>
+                              <span className="shrink-0 text-xs text-app-muted">{fmtSize(f.size)}</span>
+                              <Download className="h-4 w-4 shrink-0 text-app-muted" aria-label="Download" />
+                            </a>
+                          ) : (
+                            <span key={i} className="inline-flex items-center gap-2 rounded-lg border border-app-line px-3 py-2 text-sm">
+                              <Paperclip className="h-4 w-4 text-app-muted" aria-hidden /> {f.name}
+                              <span className="text-xs text-app-muted">{s.sample ? 'Sample' : 'File not saved'}</span>
+                            </span>
+                          ),
+                        )}
                       </span>
                     ) : Array.isArray(a) && a.length && q.type !== 'file' ? (
                       <span className="flex flex-wrap gap-1.5">
@@ -134,7 +148,7 @@ export function SubmissionDetail() {
             })}
           </dl>
           <p className="border-t border-app-line px-5 py-3 text-xs text-app-muted">
-            Shown with the questions exactly as they were when the client submitted. File downloads arrive with file storage.
+            Shown with the questions exactly as they were when the client submitted.
           </p>
         </section>
 

@@ -124,6 +124,7 @@ Copy `.env.example` to `.env.local` and configure:
 | `NEXT_PUBLIC_APP_URL` | No | App URL when behind a reverse proxy |
 | `NEXT_PUBLIC_SITE_URL` | No | Public site URL |
 | `NEXT_PUBLIC_COOKIE_DOMAIN` | No | Cookie domain for subdomains |
+| `UPLOAD_DIR` | No | Folder for files clients upload (default: `uploads` in the project). Back it up with the database |
 | `SMTP_HOST` | No | SMTP server for password reset emails |
 | `SMTP_PORT` | No | SMTP port (usually 587) |
 | `SMTP_USER` | No | SMTP username |
@@ -141,6 +142,12 @@ npm start
 
 A `docker-compose.yml` with PostgreSQL and Askbrief will be added in a future release.
 
+### Files from clients
+
+Files clients upload are saved in the `uploads` folder, up to 10 files per question and 10 MB each. Set `UPLOAD_DIR` to use another folder. Uploads are refused when the disk has less than 500 MB free.
+
+Back up this folder together with your database.
+
 ## Cloudflare Tunnel
 
 Expose your self-hosted Askbrief instance to the internet securely using [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) — no port forwarding or public IP needed.
@@ -153,14 +160,18 @@ Expose your self-hosted Askbrief instance to the internet securely using [Cloudf
 curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
 sudo dpkg -i cloudflared.deb
 
-# Start Askbrief
-npm run dev
+# Set TRUST_PROXY=1 in .env.local, then build and start Askbrief.
+# Don't use "npm run dev" with a tunnel: Next.js blocks parts of the page for outside visitors.
+npm run build
+npm start -- -H 127.0.0.1
 
 # In another terminal — get a temporary public URL
 cloudflared tunnel --url http://localhost:3000
 ```
 
-You'll get a URL like `https://random-name.trycloudflare.com`. Share it with clients to submit briefs.
+You'll get a URL like `https://random-name.trycloudflare.com`. Open Askbrief at that address, sign in, and copy your brief links from there. Links copied from `localhost` only work on your own computer.
+
+The address changes each time you start a temporary tunnel, so old brief links stop working. For links that last, use your own domain as shown below.
 
 > **Warning:** Do NOT set `NEXT_PUBLIC_COOKIE_DOMAIN` to a shared tunnel domain (`.trycloudflare.com`, `.ngrok.io`). Session cookies would leak to every other user on that domain.
 
@@ -199,6 +210,10 @@ NEXT_PUBLIC_SITE_URL=https://briefs.yourdomain.com
 NEXT_PUBLIC_COOKIE_DOMAIN=briefs.yourdomain.com
 TRUST_PROXY=1
 ```
+
+Run `npm run build` again after changing these, then restart Askbrief.
+
+`TRUST_PROXY=1` lets limits on sign-in and uploads count each visitor separately. Without it, all your clients share the same limits.
 
 ### Run as a service
 

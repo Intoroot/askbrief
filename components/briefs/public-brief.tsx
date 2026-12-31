@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { getTemplate } from '@/lib/briefs/templates'
 import { submitBrief, type PublicBrief as PublicBriefData } from '@/app/actions/public'
-import { BriefForm } from './brief-form'
+import { BriefForm, UploadFailed } from './brief-form'
 
 const submittedKey = (token: string) => `intoroot:submitted:${token}`
 const hasSubmitted = (token: string) => {
@@ -57,12 +57,18 @@ export function PublicBrief({ token, data }: { token: string; data: PublicBriefD
       profile={data.profile}
       onSubmit={async (answers) => {
         const res = await submitBrief(token, answers)
-        if (!res.ok) return false
+        if (!res.ok) return res
         setJustSubmitted(true)
         try {
           localStorage.setItem(submittedKey(token), '1')
         } catch {}
-        return true
+        return res
+      }}
+      uploadFile={async (file) => {
+        const res = await fetch(`/b/${token}/files`, { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } })
+        const data = await res.json()
+        if (!res.ok) throw new UploadFailed(`${file.name}: ${data.error}`)
+        return { id: data.id, name: file.name, size: data.size }
       }}
     />
   )

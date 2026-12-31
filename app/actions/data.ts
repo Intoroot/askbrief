@@ -5,6 +5,7 @@ import { query, queryOne, tx } from '@/lib/db'
 import { requireWorkspaceId } from '@/lib/server/workspace'
 import { getSession } from '@/lib/session'
 import { verifyPassword } from '@/lib/password'
+import { deleteWorkspaceUploads } from '@/lib/server/uploads'
 import { getTemplate } from '@/lib/briefs/templates'
 import type {
   DB, Brief, Submission, Client, Project, Task, Review, Profile,
@@ -611,6 +612,7 @@ export async function resetData(password: string): Promise<{ error?: string }> {
   const user = await queryOne<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [session.userId])
   if (!user || !(await verifyPassword(password, user.password_hash))) return { error: 'Incorrect password.' }
   const ws = await requireWorkspaceId()
+  const briefs = await query<{ id: string }>('SELECT id FROM briefs WHERE workspace_id=$1', [ws])
   await tx(async (c) => {
     await c.query('DELETE FROM reviews WHERE workspace_id=$1', [ws])
     await c.query('DELETE FROM tasks WHERE workspace_id=$1', [ws])
@@ -621,5 +623,6 @@ export async function resetData(password: string): Promise<{ error?: string }> {
     await c.query('DELETE FROM notifications WHERE workspace_id=$1', [ws])
     await c.query('DELETE FROM activity WHERE workspace_id=$1', [ws])
   })
+  await deleteWorkspaceUploads(ws, briefs.map((b) => b.id))
   return {}
 }

@@ -3,9 +3,11 @@
 import { query, queryOne, tx } from '@/lib/db'
 import { rateLimit } from '@/lib/rate-limit'
 import { getClientIp } from '@/lib/client-ip'
+import { claimPending, isFileId, pendingSize } from '@/lib/server/uploads'
+import { MAX_FILES_PER_QUESTION } from '@/lib/briefs/types'
 import type { BriefContent } from '@/lib/briefs/types'
 import type { Question } from '@/lib/briefs/types'
-import type { AnswerValue, Review } from '@/lib/store/db'
+import type { AnswerValue, Review, StoredFile } from '@/lib/store/db'
 
 const stripControl = (s: string) => s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '')
 
@@ -50,8 +52,33 @@ const firstOf = (qs: Question[], answers: Record<string, AnswerValue>, type: Que
 const MAX_ANSWER_LENGTH = 10_000
 const MAX_TOTAL_PAYLOAD = 500_000
 
+/** Check the files in the answers against what was really uploaded. Returns null if one is missing or invalid. */
+async function checkFiles(briefId: string, questions: Question[], answers: Record<string, AnswerValue>) {
+  const fileQuestions = new Set(questions.filter((q) => q.type === 'file').map((q) => q.id))
+  const checked: Record<string, AnswerValue> = {}
+  const ids: string[] = []
+  for (const [k, v] of Object.entries(answers)) {
+    if (!fileQuestions.has(k)) {
+      if (Array.isArray(v) && v.some((x) => typeof x !== 'string')) return null
+      checked[k] = v
+      continue
+    }
+    if (!Array.isArray(v) || v.length > MAX_FILES_PER_QUESTION) return null
+    const files: StoredFile[] = []
+    for (const f of v as StoredFile[]) {
+      if (!f || !isFileId(f.id) || typeof f.name !== 'string' || ids.includes(f.id)) return null
+      const size = await pendingSize(briefId, f.id)
+      if (size === null) return null
+      ids.push(f.id)
+      files.push({ id: f.id, name: stripControl(f.name).replace(/[/\\]/g, '_').slice(0, 200) || 'file', size })
+    }
+    checked[k] = files
+  }
+  return { answers: checked, ids }
+}
+
 /** A client submits answers to a published brief. No auth — keyed by the brief token. */
-export async function submitBrief(token: string, answers: Record<string, AnswerValue>): Promise<{ ok: boolean }> {
+export async function submitBrief(token: string, answers: Record<string, AnswerValue>): Promise<{ ok: boolean; reason?: 'files' }> {
   const ip = await getClientIp()
   const { ok: allowed } = rateLimit(`submit:${ip}`, 10, 15 * 60 * 1000)
   if (!allowed) return { ok: false }
@@ -71,11 +98,16 @@ export async function submitBrief(token: string, answers: Record<string, AnswerV
   if (!b || b.status !== 'published') return { ok: false }
   if (b.expires_at && new Date(b.expires_at).getTime() < Date.now()) return { ok: false }
 
+  const files = await checkFiles(b.id, b.questions, answers)
+  if (!files) return { ok: false, reason: 'files' }
+  answers = files.answers
+
   const ws = b.workspace_id
   const email = stripControl(firstOf(b.questions, answers, 'email')?.slice(0, 320) ?? '')  || undefined
   const phone = stripControl(firstOf(b.questions, answers, 'phone')?.slice(0, 50) ?? '') || undefined
   const name = stripControl((firstOf(b.questions, answers, 'short_text') ?? email ?? 'New client').slice(0, 200))
 
+  let putBack = async () => {}
   await tx(async (c) => {
     let clientId: string | undefined
     if (email) {
@@ -96,10 +128,14 @@ export async function submitBrief(token: string, answers: Record<string, AnswerV
        VALUES ($1,$2,$3,$4,$5,$6,'New') RETURNING id`,
       [ws, b.id, b.title, JSON.stringify(b.questions), JSON.stringify(answers), clientId],
     )
+    putBack = await claimPending(b.id, ws, sub.rows[0].id, files.ids)
     await c.query('INSERT INTO notifications (workspace_id, kind, text, href) VALUES ($1,$2,$3,$4)', [ws, 'Submissions', `${name} submitted ${b.title}`, `/dashboard/submissions/${sub.rows[0].id}`])
     await c.query(`DELETE FROM notifications WHERE workspace_id=$1 AND id NOT IN (SELECT id FROM notifications WHERE workspace_id=$1 ORDER BY created_at DESC LIMIT 500)`, [ws])
     await c.query('INSERT INTO activity (workspace_id, text, href) VALUES ($1,$2,$3)', [ws, `${name} submitted ${b.title}`, `/dashboard/submissions/${sub.rows[0].id}`])
     await c.query(`DELETE FROM activity WHERE workspace_id=$1 AND id NOT IN (SELECT id FROM activity WHERE workspace_id=$1 ORDER BY created_at DESC LIMIT 50)`, [ws])
+  }).catch(async (e) => {
+    await putBack()
+    throw e
   })
   return { ok: true }
 }

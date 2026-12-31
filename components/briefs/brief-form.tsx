@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Check, Paperclip, Upload, X } from 'lucide-react'
 import {
   MAX_FILES_PER_QUESTION,
@@ -9,6 +9,7 @@ import {
   type BriefContent,
   type Question,
 } from '@/lib/briefs/types'
+import type { StoredFile } from '@/lib/store/db'
 
 type Answer = string | string[] | File[]
 type Answers = Record<string, Answer>
@@ -37,25 +38,33 @@ function displayAnswer(q: Question, a: Answer | undefined) {
 
 export type BriefProfile = { name: string; title?: string; photo?: string }
 
-export type SubmittedAnswers = Record<string, string | string[] | { name: string; size: number }[]>
+export type SubmittedAnswers = Record<string, string | string[] | StoredFile[]>
+
+/** An upload error whose message is written for the client. */
+export class UploadFailed extends Error {}
+
+export type SubmitResult = { ok: boolean; reason?: 'files' }
 
 /**
  * The client-facing brief form. Used on the public page and in the builder's preview.
- * Nothing is sent anywhere yet: submissions need the database (Phase 3).
+ * Without `onSubmit` and `uploadFile`, nothing is sent anywhere.
  */
 export function BriefForm({
   brief,
   profile,
   note,
   onSubmit,
+  uploadFile,
   closed,
 }: {
   brief: BriefContent
   profile: BriefProfile
   /** Short line shown under the form, e.g. that this is a preview. */
   note?: string
-  /** Called with the answers; return false (or a rejecting promise) if the submission was refused. */
-  onSubmit?: (answers: SubmittedAnswers) => boolean | Promise<boolean>
+  /** Called with the answers, after the files are uploaded. */
+  onSubmit?: (answers: SubmittedAnswers) => Promise<SubmitResult>
+  /** Uploads one file. Throws UploadFailed if the server refuses it. */
+  uploadFile?: (file: File) => Promise<StoredFile>
   /** The brief has expired: view only. */
   closed?: boolean
 }) {
@@ -71,25 +80,42 @@ export function BriefForm({
   const [done, setDone] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [progress, setProgress] = useState('')
+  // Files already uploaded, so trying again only sends the missing ones.
+  const uploaded = useRef(new Map<File, StoredFile>())
 
   const submit = async () => {
     if (submitting) return // no double submit
     setSubmitting(true)
+    setSubmitError(null)
+    const isFiles = (v: Answer): v is File[] => Array.isArray(v) && v[0] instanceof File
+    const all = Object.values(answers).flatMap((v) => (isFiles(v) ? v : []))
     const out: SubmittedAnswers = {}
-    for (const [k, v] of Object.entries(answers)) {
-      out[k] = Array.isArray(v) && v.length && v[0] instanceof File ? (v as File[]).map((f) => ({ name: f.name, size: f.size })) : (v as string | string[])
-    }
-    let ok = true
+    let error: string | null = null
     try {
-      ok = onSubmit ? await onSubmit(out) : true
-    } catch {
-      ok = false
+      if (uploadFile) {
+        for (const [i, file] of all.entries()) {
+          if (uploaded.current.has(file)) continue
+          setProgress(`Uploading file ${i + 1} of ${all.length}…`)
+          uploaded.current.set(file, await uploadFile(file))
+        }
+      }
+      setProgress('')
+      for (const [k, v] of Object.entries(answers)) {
+        out[k] = isFiles(v) ? v.map((f) => uploaded.current.get(f) ?? { name: f.name, size: f.size }) : (v as string | string[])
+      }
+      const res = onSubmit ? await onSubmit(out) : { ok: true }
+      if (!res.ok && res.reason === 'files') {
+        uploaded.current.clear()
+        error = 'Your files need to be sent again. Press Submit brief once more.'
+      } else if (!res.ok) error = 'This brief is no longer accepting submissions.'
+    } catch (e) {
+      error = e instanceof UploadFailed ? e.message : 'Something went wrong. Check your connection and try again.'
     }
-    if (ok) setDone(true)
-    else {
-      setSubmitError('This brief is no longer accepting submissions.')
-      setSubmitting(false)
-    }
+    setProgress('')
+    if (!error) return setDone(true)
+    setSubmitError(error)
+    setSubmitting(false)
   }
 
   const total = steps.length
@@ -218,7 +244,7 @@ export function BriefForm({
         )}
         {reviewing ? (
           <button type="button" onClick={submit} disabled={closed || submitting} className="btn-primary flex-[2] py-2.5">
-            {submitting ? 'Submitting…' : 'Submit brief'}
+            {submitting ? progress || 'Submitting…' : 'Submit brief'}
           </button>
         ) : (
           <button type="button" onClick={next} className="btn-primary flex-[2] py-2.5">
