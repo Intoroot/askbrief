@@ -85,27 +85,44 @@ It's built for people who do client work: designers, developers, video editors, 
 
 ## Quick Start
 
+You need [Docker](https://docs.docker.com/get-docker/) with Compose.
+
 ```bash
-# Clone the repo
 git clone https://github.com/Intoroot/askbrief.git
 cd askbrief
-
-# Install dependencies
-npm install
-
-# Set up environment
-cp .env.example .env.local
-# Edit .env.local with your database URL and session secret
-
-# Run the dev server
-npm run dev
+docker compose up -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+The first start takes a few minutes. Then open [http://localhost:3000](http://localhost:3000) and you are in your dashboard. There is no account and no password.
+
+- **Port already in use?** Create a file named `.env` with the line `PORT=4000`, run `docker compose up -d` again, and open `http://localhost:4000`. For the database port, add `DB_PORT=5434`.
+- **Stop it:** `docker compose down`. Your data stays. Don't add `-v`, because that deletes your briefs and files.
+- **Update it:** make a [backup](#back-up-docker), then run `git pull` and `docker compose up -d --build`.
+
+This setup is for one person on their own computer. On a server, see [Self-Hosting](#self-hosting).
+
+### Back up (Docker)
+
+```bash
+docker compose exec -T db pg_dump -U briefkit briefkit > askbrief-backup.sql
+docker compose cp app:/data/uploads ./askbrief-files
+```
+
+## Run It with Node.js
+
+You need Node.js 22+ and a PostgreSQL database. Docker can run only the database for you:
+
+```bash
+npm install
+cp .env.example .env.local
+docker compose up -d db
+```
+
+In `.env.local`, set `DATABASE_URL=postgres://briefkit:briefkit@localhost:5433/briefkit` and a `SESSION_SECRET` from `openssl rand -hex 32`. Then start Askbrief as shown below, or use `npm run dev` to work on the code.
 
 ## Only for You, on Your Computer
 
-Use local mode if Askbrief runs on your own computer and you are the only user. There is no account and no password.
+Local mode is for when Askbrief runs on your own computer and you are the only user. There is no account and no password. Docker uses it already. With Node.js, start it like this:
 
 ```bash
 npm run build
@@ -146,10 +163,6 @@ npm run build
 npm start
 ```
 
-### Docker (coming soon)
-
-A `docker-compose.yml` with PostgreSQL and Askbrief will be added in a future release.
-
 ### Files from clients
 
 Files clients upload are saved in the `uploads` folder, up to 10 files per question and 10 MB each. Set `UPLOAD_DIR` to use another folder. Uploads are refused when the disk has less than 500 MB free.
@@ -168,7 +181,7 @@ Expose your self-hosted Askbrief instance to the internet securely using [Cloudf
 curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
 sudo dpkg -i cloudflared.deb
 
-# Build and start Askbrief.
+# Start Askbrief. With Docker, it is already running, so skip these two commands.
 # Don't use "npm run dev" with a tunnel: Next.js blocks parts of the page for outside visitors.
 npm run build
 npm run local

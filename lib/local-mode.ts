@@ -1,8 +1,12 @@
-/** On when started with "npm run local", which also limits the server to this computer. */
-export const LOCAL_MODE = process.env.LOCAL_MODE === 'loopback'
+// Set by "npm run local" (loopback) or docker-compose.yml (docker). Both also limit the port to this computer.
+const DOCKER = process.env.LOCAL_MODE === 'docker'
+export const LOCAL_MODE = DOCKER || process.env.LOCAL_MODE === 'loopback'
 
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i
-const LOCAL_IP = /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/i
+// Inside Docker, this computer shows up with a private address from Docker's own network.
+const LOCAL_IP = DOCKER
+  ? /^(::1|(::ffff:)?(127\.0\.0\.1|10\.[\d.]+|192\.168\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+))$/i
+  : /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/i
 // Added by tunnels and proxies. A browser on this computer never sends them.
 const PROXY_HEADERS = ['cf-connecting-ip', 'cf-ray', 'cdn-loop', 'forwarded', 'x-real-ip']
 

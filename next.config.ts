@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The Docker image only gets the files it needs. "npm start" needs the normal build.
+  output: process.env.DOCKER_BUILD ? 'standalone' : undefined,
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
