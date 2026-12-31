@@ -4,11 +4,12 @@ import { CalendarClock, Copy, ExternalLink } from 'lucide-react'
 import { isExpired, setBriefExpiry, useDB } from '@/lib/store/db'
 import { Modal, fieldClass } from '@/components/ui/modal'
 import { toast } from '@/components/ui/toast'
+import { LOCAL_LINK_NOTE, clientLink, linkIsLocalOnly } from '@/lib/public-url'
 
 export function ShareModal({ briefId, open, onClose }: { briefId: string; open: boolean; onClose: () => void }) {
   const { briefs } = useDB()
   const brief = briefs.find((b) => b.id === briefId)
-  const url = brief?.token && typeof window !== 'undefined' ? `${window.location.origin}/b/${brief.token}` : ''
+  const url = brief?.token ? clientLink(`/b/${brief.token}`) : ''
 
   if (!brief) return null
   const expired = isExpired(brief)
@@ -23,7 +24,7 @@ export function ShareModal({ briefId, open, onClose }: { briefId: string; open: 
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(url)
-              toast('Link copied')
+              toast(linkIsLocalOnly() ? LOCAL_LINK_NOTE : 'Link copied')
             } catch {}
           }}
           className="d-btn-primary shrink-0"

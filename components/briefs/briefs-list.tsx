@@ -32,6 +32,7 @@ import {
 } from '@/lib/store/db'
 import { ConfirmModal } from '@/components/ui/modal'
 import { toast } from '@/components/ui/toast'
+import { LOCAL_LINK_NOTE, clientLink, linkIsLocalOnly } from '@/lib/public-url'
 
 type Tab = 'Published' | 'Draft' | 'Archived'
 
@@ -66,8 +67,8 @@ export function BriefsList() {
   const copyLink = async (b: Brief) => {
     if (!b.token) return
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/b/${b.token}`)
-      toast('Link copied')
+      await navigator.clipboard.writeText(clientLink(`/b/${b.token}`))
+      toast(linkIsLocalOnly() ? LOCAL_LINK_NOTE : 'Link copied')
     } catch {}
   }
 

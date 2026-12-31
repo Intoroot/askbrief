@@ -109,6 +109,23 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+## Only for You, on Your Computer
+
+Use local mode if Askbrief runs on your own computer and you are the only user. There is no account and no password.
+
+```bash
+npm run build
+npm run local
+```
+
+Open [http://localhost:3000](http://localhost:3000) and you are in your dashboard.
+
+- Only this computer can open the dashboard. Everyone using this computer can open it, so lock your screen.
+- Through a [Cloudflare Tunnel](#cloudflare-tunnel), people can only open the brief and review links you send. Everything else is blocked.
+- Already have an account? Local mode opens the oldest one. To choose another, set `LOCAL_USER=you@example.com` in `.env.local`.
+
+On a server, or with a team, use `npm start` instead. It keeps the login.
+
 ## Self-Hosting
 
 Askbrief needs two things: **Node.js 22+** and **PostgreSQL 15+**.
@@ -160,18 +177,18 @@ Expose your self-hosted Askbrief instance to the internet securely using [Cloudf
 curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o cloudflared.deb
 sudo dpkg -i cloudflared.deb
 
-# Set TRUST_PROXY=1 in .env.local, then build and start Askbrief.
+# Build and start Askbrief.
 # Don't use "npm run dev" with a tunnel: Next.js blocks parts of the page for outside visitors.
 npm run build
-npm start -- -H 127.0.0.1
+npm run local
 
 # In another terminal — get a temporary public URL
 cloudflared tunnel --url http://localhost:3000
 ```
 
-You'll get a URL like `https://random-name.trycloudflare.com`. Open Askbrief at that address, sign in, and copy your brief links from there. Links copied from `localhost` only work on your own computer.
+You'll get a URL like `https://random-name.trycloudflare.com`. In Askbrief, open Settings and save it as your public address. The brief links you copy will then use it.
 
-The address changes each time you start a temporary tunnel, so old brief links stop working. For links that last, use your own domain as shown below.
+The address changes each time you start a temporary tunnel, so save the new one in Settings. Old brief links stop working. For links that last, use your own domain as shown below.
 
 > **Warning:** Do NOT set `NEXT_PUBLIC_COOKIE_DOMAIN` to a shared tunnel domain (`.trycloudflare.com`, `.ngrok.io`). Session cookies would leak to every other user on that domain.
 
@@ -202,7 +219,9 @@ cloudflared tunnel route dns askbrief briefs.yourdomain.com
 cloudflared tunnel run askbrief
 ```
 
-Then update your `.env.local`:
+With `npm run local`, save `https://briefs.yourdomain.com` as your public address in Settings, and you are done.
+
+With `npm start`, update your `.env.local` instead:
 
 ```env
 NEXT_PUBLIC_APP_URL=https://briefs.yourdomain.com

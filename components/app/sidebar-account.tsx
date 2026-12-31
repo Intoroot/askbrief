@@ -25,7 +25,8 @@ function Avatar({ photo, initial, className = '' }: { photo?: string; initial: s
 
 /** Account menu pinned to the sidebar bottom: avatar + name that opens a popover upward. */
 export function SidebarAccount({ collapsed = false }: { collapsed?: boolean }) {
-  const { email } = useUser()
+  const { email: account, local } = useUser()
+  const email = local ? 'On this computer' : account
   const { profile } = useDB()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -45,8 +46,8 @@ export function SidebarAccount({ collapsed = false }: { collapsed?: boolean }) {
   }, [open])
 
   const close = () => setOpen(false)
-  const name = profile.name || email.split('@')[0] || 'Your account'
-  const initial = (profile.name || email).charAt(0).toUpperCase() || '?'
+  const name = profile.name || (local ? 'You' : account.split('@')[0]) || 'Your account'
+  const initial = name.charAt(0).toUpperCase() || '?'
 
   return (
     <div ref={ref} className="relative">
@@ -74,13 +75,17 @@ export function SidebarAccount({ collapsed = false }: { collapsed?: boolean }) {
             </Link>
           </div>
 
-          <div className="my-2 border-t border-app-line" />
+          {!local && (
+            <>
+              <div className="my-2 border-t border-app-line" />
 
-          <form action="/logout" method="post">
-            <button type="submit" role="menuitem" className={itemClass + ' w-full'}>
-              <LogOut className="h-[18px] w-[18px] text-app-muted" aria-hidden /> Log out
-            </button>
-          </form>
+              <form action="/logout" method="post">
+                <button type="submit" role="menuitem" className={itemClass + ' w-full'}>
+                  <LogOut className="h-[18px] w-[18px] text-app-muted" aria-hidden /> Log out
+                </button>
+              </form>
+            </>
+          )}
 
           <p className="px-3 pb-1 pt-2 text-[11px] text-app-muted">{APP_VERSION} · Terms &amp; Conditions</p>
         </div>

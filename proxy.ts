@@ -1,10 +1,25 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/proxy-auth'
 import { APP_URL, SITE_URL, isAppPath } from '@/lib/urls'
+import { LOCAL_MODE, isClientPath, isLocalRequest } from '@/lib/local-mode'
+
+const SIGN_IN_PATHS = ['/', '/login', '/signup', '/forgot-password', '/reset-password', '/logout']
+
+/** Local mode: this computer gets everything, visitors from outside only get client links. */
+function localProxy(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  if (isClientPath(pathname)) return NextResponse.next({ request })
+  const read = request.method === 'GET' || request.method === 'HEAD'
+  const otherSite = !read && request.headers.get('sec-fetch-site') === 'cross-site'
+  if (otherSite || !isLocalRequest(request.headers)) return new NextResponse('Not found', { status: 404 })
+  if (SIGN_IN_PATHS.includes(pathname)) return NextResponse.redirect(new URL('/dashboard', request.url))
+  return NextResponse.next({ request })
+}
 
 const appHost = APP_URL ? new URL(APP_URL).host : null
 
 export async function proxy(request: NextRequest) {
+  if (LOCAL_MODE) return localProxy(request)
   const { pathname, search } = request.nextUrl
 
   // intoroot.com = public site, app.intoroot.com = the SaaS.

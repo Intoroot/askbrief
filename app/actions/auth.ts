@@ -8,7 +8,9 @@ import { createSession, destroySession, getSession } from '@/lib/session'
 import { createDefaultWorkspace } from '@/lib/server/workspace'
 import { rateLimit } from '@/lib/rate-limit'
 import { getClientIp } from '@/lib/client-ip'
+import { LOCAL_MODE } from '@/lib/local-mode'
 
+const NO_ACCOUNTS = 'Accounts are off in local mode.'
 const MIN_PASSWORD = 8
 const MAX_PASSWORD = 128
 const emailOk = (e: string) => /^[^\s@\x00-\x1f\x7f-\x9f]+@[^\s@\x00-\x1f\x7f-\x9f]+\.[^\s@\x00-\x1f\x7f-\x9f]+$/.test(e) && !/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/.test(e)
@@ -17,6 +19,7 @@ export type AuthResult = { error?: string } | undefined
 
 /** Create an account, sign in, and go to onboarding. Generic errors never reveal if an email exists. */
 export async function signUp(formData: FormData): Promise<AuthResult> {
+  if (LOCAL_MODE) return { error: NO_ACCOUNTS }
   const ip = await getClientIp()
   const { ok: allowed } = rateLimit(`signup:${ip}`, 5, 15 * 60 * 1000)
   if (!allowed) return { error: 'Too many attempts. Please wait a few minutes.' }
@@ -52,6 +55,7 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
 
 /** Sign in. Returns a generic error on any failure (never reveals which field was wrong). */
 export async function signIn(formData: FormData): Promise<AuthResult> {
+  if (LOCAL_MODE) return { error: NO_ACCOUNTS }
   const ip = await getClientIp()
   const { ok: allowed } = rateLimit(`login:${ip}`, 10, 15 * 60 * 1000)
   if (!allowed) return { error: 'Too many login attempts. Please wait a few minutes.' }
@@ -89,6 +93,7 @@ export async function signOutEverywhere(): Promise<void> {
 
 /** Always returns success (never reveals whether the email exists). Logs the reset link when SMTP is unset. */
 export async function requestPasswordReset(formData: FormData): Promise<{ ok: true }> {
+  if (LOCAL_MODE) return { ok: true }
   const ip = await getClientIp()
   const { ok: allowed } = rateLimit(`reset:${ip}`, 3, 15 * 60 * 1000)
   if (!allowed) return { ok: true }
@@ -119,6 +124,7 @@ export async function requestPasswordReset(formData: FormData): Promise<{ ok: tr
 }
 
 export async function resetPassword(formData: FormData): Promise<AuthResult> {
+  if (LOCAL_MODE) return { error: NO_ACCOUNTS }
   const token = String(formData.get('token') ?? '')
   const password = String(formData.get('password') ?? '')
   if (password.length < MIN_PASSWORD) return { error: `Password must be at least ${MIN_PASSWORD} characters.` }
@@ -147,6 +153,7 @@ export async function currentUserId(): Promise<string | null> {
 
 /** Change the signed-in user's password after re-verifying the current one. */
 export async function changePassword(formData: FormData): Promise<{ ok?: true; error?: string }> {
+  if (LOCAL_MODE) return { error: NO_ACCOUNTS }
   const session = await getSession()
   if (!session) return { error: 'You are not signed in.' }
   const current = String(formData.get('current') ?? '')
@@ -165,6 +172,7 @@ export async function changePassword(formData: FormData): Promise<{ ok?: true; e
 
 /** Change the signed-in user's email after re-verifying the password. */
 export async function changeEmail(formData: FormData): Promise<{ ok?: true; error?: string }> {
+  if (LOCAL_MODE) return { error: NO_ACCOUNTS }
   const session = await getSession()
   if (!session) return { error: 'You are not signed in.' }
   const password = String(formData.get('password') ?? '')

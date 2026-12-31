@@ -1,6 +1,8 @@
 import 'server-only'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { SignJWT, jwtVerify } from 'jose'
+import { LOCAL_MODE, isLocalRequest } from '@/lib/local-mode'
+import { getLocalUser } from '@/lib/server/local-user'
 
 const COOKIE = 'briefkit_session'
 const MAX_AGE = 60 * 60 * 24 * 30 // 30 days
@@ -46,8 +48,16 @@ export async function createSession(payload: SessionPayload): Promise<void> {
   })
 }
 
-/** Read and verify the session from the cookie store, or null. */
+/**
+ * Read and verify the session from the cookie store, or null.
+ * In local mode there is no login: this computer is the owner, and everyone else is nobody, even with a cookie.
+ */
 export async function getSession(): Promise<SessionPayload | null> {
+  if (LOCAL_MODE) {
+    if (!isLocalRequest(await headers())) return null
+    const user = await getLocalUser()
+    return { userId: user.id, email: user.email }
+  }
   const store = await cookies()
   const token = store.get(COOKIE)?.value
   if (!token) return null

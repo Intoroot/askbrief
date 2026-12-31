@@ -5,15 +5,16 @@ import { Copy, ExternalLink, Link2, MessageSquareText, Plus, ShieldOff } from 'l
 import { createReview, isHttpsUrl, reviewsForProject, revokeReview, useDB, type Project, type Review } from '@/lib/store/db'
 import { ConfirmModal, Modal, fieldClass } from '@/components/ui/modal'
 import { toast } from '@/components/ui/toast'
+import { LOCAL_LINK_NOTE, clientLink, linkIsLocalOnly } from '@/lib/public-url'
 import { ReviewStatusBadge } from './review-status'
 
-const reviewUrl = (token: string) => (typeof window !== 'undefined' ? `${window.location.origin}/r/${token}` : `/r/${token}`)
+const reviewUrl = (token: string) => clientLink(`/r/${token}`)
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 const copyLink = async (token: string) => {
   try {
     await navigator.clipboard.writeText(reviewUrl(token))
-    toast('Review link copied')
+    toast(linkIsLocalOnly() ? LOCAL_LINK_NOTE : 'Review link copied')
   } catch {
     /* clipboard blocked */
   }

@@ -24,6 +24,7 @@ import {
 import { SERVICE_TYPES, saveWorkspace, useLocalWorkspace, type LocalWorkspace } from '@/lib/local-workspace'
 import { ConfirmModal, Modal, fieldClass } from '@/components/ui/modal'
 import { toast } from '@/components/ui/toast'
+import { parsePublicUrl, savePublicUrl, usePublicUrl } from '@/lib/public-url'
 import { useUser } from './user-context'
 import { TeamMembers } from './team-members'
 
@@ -42,13 +43,14 @@ const NAV: { group?: string; items: { id: SectionId; label: string; icon: Lucide
 export function Settings() {
   const [active, setActive] = useState<SectionId>('profile')
   const hydrated = useHydrated()
+  const { local } = useUser()
   return (
     <div className="grid gap-8 md:grid-cols-[224px_minmax(0,1fr)]">
       <nav aria-label="Settings sections" className="flex flex-col gap-0.5">
         {NAV.map((g, gi) => (
           <div key={gi}>
             {g.group && <p className="px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wider text-app-muted/70">{g.group}</p>}
-            {g.items.map((it) => {
+            {g.items.filter((it) => !(local && it.id === 'security')).map((it) => {
               const Icon = it.icon
               const on = active === it.id
               const danger = it.id === 'danger'
@@ -75,7 +77,8 @@ export function Settings() {
       </nav>
       <div className="max-w-2xl">
         {active === 'profile' && hydrated && <ProfileSettings />}
-        {active === 'security' && <SecuritySettings />}
+        {active === 'profile' && hydrated && local && <PublicAddress />}
+        {active === 'security' && !local && <SecuritySettings />}
       </div>
     </div>
   )
@@ -98,14 +101,56 @@ const Section = ({ title, text, children }: { title: string; text?: string; chil
   </section>
 )
 
+// ---------- Public address (local mode) ----------
+
+function PublicAddress() {
+  const saved = usePublicUrl()
+  const [value, setValue] = useState(saved)
+  const [error, setError] = useState('')
+  return (
+    <div className="mt-8">
+      <Section title="Public address" text="The address of your tunnel. Brief and review links you copy will use it, so clients can open them.">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            const url = value.trim() ? parsePublicUrl(value) : ''
+            if (url === null) return setError('Enter an address like https://briefs.yourdomain.com.')
+            setError('')
+            setValue(url)
+            savePublicUrl(url)
+            toast(url ? 'Public address saved' : 'Public address removed')
+          }}
+        >
+          <label htmlFor="public-url" className="block text-sm font-medium text-app-text">Address</label>
+          <div className="flex items-end gap-2">
+            <input
+              id="public-url"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="https://random-name.trycloudflare.com"
+              aria-describedby={error ? 'public-url-error' : undefined}
+              className={fieldClass}
+            />
+            <button type="submit" className="d-btn-primary shrink-0 py-2">Save</button>
+          </div>
+          {error && <p id="public-url-error" role="alert" className="mt-2 text-sm text-red-500">{error}</p>}
+        </form>
+        <p className="mt-4 text-xs text-app-muted">
+          Through this address, people can only open links you send. Your dashboard stays on this computer. A temporary tunnel gets a new address each time, so save it again.
+        </p>
+      </Section>
+    </div>
+  )
+}
+
 // ---------- Profile ----------
 
 function ProfileSettings() {
   const { profile } = useDB()
-  const { email } = useUser()
+  const { email, local } = useUser()
   const [f, setF] = useState({ name: profile.name, phone: profile.phone ?? '', photo: profile.photo })
   const changed = f.name !== profile.name || f.phone !== (profile.phone ?? '') || f.photo !== profile.photo
-  const initial = (profile.name || email).charAt(0).toUpperCase() || 'S'
+  const initial = (profile.name || (local ? 'You' : email)).charAt(0).toUpperCase() || 'S'
   return (
     <div>
       <PaneHeading title="Your profile" text="Manage your personal details." />
@@ -156,13 +201,15 @@ function ProfileSettings() {
           <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={fieldClass} />
         </label>
 
-        <div>
-          <label className="block text-sm font-medium text-app-text">
-            Email address
-            <input value={email} readOnly aria-readonly className={`${fieldClass} cursor-not-allowed text-app-muted`} />
-          </label>
-          <p className="mt-1 text-xs text-app-muted">Change your email in Password &amp; security.</p>
-        </div>
+        {!local && (
+          <div>
+            <label className="block text-sm font-medium text-app-text">
+              Email address
+              <input value={email} readOnly aria-readonly className={`${fieldClass} cursor-not-allowed text-app-muted`} />
+            </label>
+            <p className="mt-1 text-xs text-app-muted">Change your email in Password &amp; security.</p>
+          </div>
+        )}
 
         <label className="block text-sm font-medium text-app-text">
           Mobile number

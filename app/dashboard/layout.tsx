@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { connection } from 'next/server'
 import { redirect } from 'next/navigation'
 import { getUser } from '@/lib/auth'
+import { LOCAL_MODE } from '@/lib/local-mode'
 import { Sidebar } from '@/components/app/sidebar'
 import { UserProvider } from '@/components/app/user-context'
 import { Toaster } from '@/components/ui/toast'
@@ -14,7 +15,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
   const email = user.email
 
   return (
-    <UserProvider email={email}>
+    <UserProvider email={email} local={LOCAL_MODE}>
       <div className="flex min-h-screen flex-col bg-app text-app-text lg:flex-row">
         <Sidebar />
         <main className="min-w-0 flex-1">{children}</main>
