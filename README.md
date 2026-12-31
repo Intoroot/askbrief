@@ -44,7 +44,7 @@ It's built for people who do client work: designers, developers, video editors, 
 ## Features
 
 **Briefs**
-- Create briefs from 15+ industry templates or build your own
+- Create briefs from 15 industry templates or build your own
 - 8 question types: short text, long text, email, phone, single choice, multiple choice, date, file upload
 - Publish briefs with a shareable public link
 - Set expiration dates on published briefs
@@ -58,7 +58,7 @@ It's built for people who do client work: designers, developers, video editors, 
 **Client Management**
 - Client directory with contact details, company, and notes
 - Track gender, preferred contact method, and date of birth
-- Link clients to projects, briefs, and submissions
+- See the submissions and projects for each client
 
 **Projects**
 - Kanban-style project board (New → In Progress → On Hold → Completed)
@@ -68,7 +68,6 @@ It's built for people who do client work: designers, developers, video editors, 
 
 **Tasks**
 - Task board with status columns (To Do → In Progress → Review → Completed)
-- Assign tasks to team members
 - Set due dates, priorities, duration, and billable status
 - Link tasks to clients and projects
 
@@ -78,16 +77,11 @@ It's built for people who do client work: designers, developers, video editors, 
 - Version tracking — supersede old reviews with new versions
 - Revoke review access when needed
 
-**Team**
-- Invite team members and manage roles
-- Shared workspace across the team
-
 **More**
 - Profile editor with bio, photo, and social links
-- Tagging system for organizing everything
-- Activity feed and notifications
+- Tags for briefs and projects
+- Recent activity and in-app notifications
 - Onboarding flow for new users
-- Dark and light theme support
 
 ## Quick Start
 
@@ -124,7 +118,7 @@ Open [http://localhost:3000](http://localhost:3000) and you are in your dashboar
 - Through a [Cloudflare Tunnel](#cloudflare-tunnel), people can only open the brief and review links you send. Everything else is blocked.
 - Already have an account? Local mode opens the oldest one. To choose another, set `LOCAL_USER=you@example.com` in `.env.local`.
 
-On a server, or with a team, use `npm start` instead. It keeps the login.
+On a server, use `npm start` instead. It keeps the login.
 
 ## Self-Hosting
 
@@ -141,12 +135,9 @@ Copy `.env.example` to `.env.local` and configure:
 | `NEXT_PUBLIC_APP_URL` | No | App URL when behind a reverse proxy |
 | `NEXT_PUBLIC_SITE_URL` | No | Public site URL |
 | `NEXT_PUBLIC_COOKIE_DOMAIN` | No | Cookie domain for subdomains |
+| `TRUST_PROXY` | No | Set to `1` behind a proxy or tunnel, so limits count each visitor separately. `npm run local` sets it for you |
+| `LOCAL_USER` | No | Which account `npm run local` opens (default: the oldest one) |
 | `UPLOAD_DIR` | No | Folder for files clients upload (default: `uploads` in the project). Back it up with the database |
-| `SMTP_HOST` | No | SMTP server for password reset emails |
-| `SMTP_PORT` | No | SMTP port (usually 587) |
-| `SMTP_USER` | No | SMTP username |
-| `SMTP_PASS` | No | SMTP password |
-| `SMTP_FROM` | No | Sender address for emails |
 
 ### Production Build
 
@@ -267,7 +258,6 @@ Each template comes with pre-built questions tailored to the project type. You c
 - **Database**: PostgreSQL (via [pg](https://node-postgres.com))
 - **Auth**: [jose](https://github.com/panva/jose) (JWT) + [bcryptjs](https://github.com/dcodeIO/bcrypt.js)
 - **Icons**: [Lucide](https://lucide.dev)
-- **QR Codes**: [qrcode](https://github.com/soldair/node-qrcode)
 
 ## Project Structure
 
@@ -279,7 +269,7 @@ app/
 ├── login/              # Authentication pages
 ├── signup/
 ├── onboarding/
-└── page.tsx            # Landing page
+└── page.tsx            # Opens the dashboard or login
 
 components/
 ├── app/                # Dashboard components (sidebar, topbar, settings)
@@ -294,7 +284,6 @@ components/
 lib/
 ├── briefs/             # Brief types and template library
 ├── store/              # Data layer
-├── plans.ts            # Plan definitions
 └── urls.ts             # URL helpers
 ```
 
